@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashApiKey } from "@/lib/api-keys";
+import { matchPath, specificity } from "@/lib/path-match";
 
 // The mock-serving gateway. This is what external callers (Postman, curl,
 // another app under test) hit — keep it fast and dependency-light.
@@ -15,9 +16,15 @@ async function handle(request: Request, method: string, params: { projectSlug: s
     return NextResponse.json({ error: "Unknown project" }, { status: 404 });
   }
 
-  const endpoint = await prisma.endpoint.findFirst({
-    where: { projectId: project.id, method, path },
+  // Path patterns use :param segments (e.g. "/tickets/:id"), so this can't
+  // be an exact-match lookup -- fetch this project+method's endpoints and
+  // pattern-match, preferring the most specific (most literal-segment) match.
+  const candidates = await prisma.endpoint.findMany({
+    where: { projectId: project.id, method },
   });
+  const endpoint = candidates
+    .filter((e) => matchPath(e.path, path))
+    .sort((a, b) => specificity(b.path) - specificity(a.path))[0];
   if (!endpoint) {
     return NextResponse.json({ error: "No matching mock endpoint" }, { status: 404 });
   }

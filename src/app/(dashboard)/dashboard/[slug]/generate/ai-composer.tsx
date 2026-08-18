@@ -46,16 +46,21 @@ export function AIComposer({ slug }: { slug: string }) {
     if (!draft) return;
     setError(undefined);
     setCreating(true);
-    const toCreate = draft.endpoints.filter((_, i) => included.has(i));
+    const indicesToCreate = [...included];
+    const failedIndices = new Set<number>();
     const failures: string[] = [];
 
-    for (const endpoint of toCreate) {
+    for (const i of indicesToCreate) {
+      const endpoint = draft.endpoints[i];
+      if (!endpoint) continue;
       try {
         await apiFetch(`/api/projects/${slug}/endpoints`, {
           method: "POST",
           body: JSON.stringify({
             method: endpoint.method,
-            path: endpoint.path,
+            // Defensive: the prompt asks Claude for :id-style params, but
+            // normalize any {id}-style output too rather than trust it.
+            path: endpoint.path.replace(/\{(\w+)\}/g, ":$1"),
             description: endpoint.description,
             responseMode: "STATIC",
             staticResponse: endpoint.sampleResponse,
@@ -65,18 +70,27 @@ export function AIComposer({ slug }: { slug: string }) {
           }),
         });
       } catch (err) {
+        failedIndices.add(i);
         failures.push(`${endpoint.method} ${endpoint.path}: ${err instanceof Error ? err.message : "failed"}`);
       }
     }
 
     setCreating(false);
-    if (failures.length > 0) {
-      setError(`Some endpoints could not be created:\n${failures.join("\n")}`);
-    }
-    if (failures.length < toCreate.length) {
+
+    if (failures.length === 0) {
       router.push(`/dashboard/${slug}`);
       router.refresh();
+      return;
     }
+
+    // Partial or total failure: stay put so the error is actually visible,
+    // and narrow the checked set to just what still needs creating so
+    // clicking "Create" again only retries the failures.
+    setError(
+      `${indicesToCreate.length - failures.length}/${indicesToCreate.length} endpoints created. Failures:\n${failures.join("\n")}`,
+    );
+    setIncluded(failedIndices);
+    router.refresh();
   }
 
   if (!draft) {

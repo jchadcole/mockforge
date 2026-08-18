@@ -59,9 +59,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
+  const pathConvention =
+    "Path parameters must use a leading colon, e.g. /tickets/:id -- never curly braces like /tickets/{id}.";
+
   const prompt = parsed.data.previousDraft
-    ? `Here is the current draft API spec as JSON:\n${JSON.stringify(parsed.data.previousDraft)}\n\nApply this change and return the complete, updated spec (not just the diff): ${parsed.data.description}`
-    : `Design a mock REST API for this request. sampleResponse must be the complete response body a caller would receive -- for a list endpoint that means an array of 3-5 realistic sample records directly, not a wrapper object.\n\nRequest: ${parsed.data.description}`;
+    ? `Here is the current draft API spec as JSON:\n${JSON.stringify(parsed.data.previousDraft)}\n\nApply this change and return the complete, updated spec (not just the diff): ${parsed.data.description}\n\n${pathConvention}`
+    : `Design a mock REST API for this request. sampleResponse must be the complete response body a caller would receive -- for a list endpoint that means an array of 3-5 realistic sample records directly, not a wrapper object. ${pathConvention}\n\nRequest: ${parsed.data.description}`;
 
   let message;
   try {
