@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mockforge",
+      "runtimeExecutable": "/Users/chadcole/Claude Projects/AI_API/.claude/dev-with-path.sh",
+      "runtimeArgs": [],
+      "port": 3000
+    }
+  ]
+}
