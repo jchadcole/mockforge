@@ -27,6 +27,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           {access.project.description && <p className="text-sm text-neutral-500">{access.project.description}</p>}
         </div>
         <div className="flex gap-2">
+          <Link href={`/dashboard/${slug}/reports`} className="rounded border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">
+            Reports
+          </Link>
           <Link href={`/dashboard/${slug}/settings`} className="rounded border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">
             Settings
           </Link>

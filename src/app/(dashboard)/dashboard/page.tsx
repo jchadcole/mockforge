@@ -19,6 +19,13 @@ export default async function DashboardPage() {
       })
     : [];
 
+  const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const requestCounts = await Promise.all(
+    projects.map((project) =>
+      prisma.requestLog.count({ where: { projectId: project.id, requestedAt: { gte: since } } }),
+    ),
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -41,12 +48,21 @@ export default async function DashboardPage() {
         </p>
       ) : (
         <ul className="divide-y divide-neutral-200 rounded border border-neutral-200 bg-white">
-          {projects.map((project) => (
-            <li key={project.id} className="p-4">
-              <Link href={`/dashboard/${project.slug}`} className="font-medium text-neutral-900 hover:underline">
-                {project.name}
+          {projects.map((project, i) => (
+            <li key={project.id} className="flex items-center justify-between gap-4 p-4">
+              <div>
+                <Link href={`/dashboard/${project.slug}`} className="font-medium text-neutral-900 hover:underline">
+                  {project.name}
+                </Link>
+                {project.description && <p className="text-sm text-neutral-500">{project.description}</p>}
+              </div>
+              <Link
+                href={`/dashboard/${project.slug}/reports`}
+                className="shrink-0 text-right text-sm text-neutral-500 hover:underline"
+              >
+                {requestCounts[i]} requests
+                <span className="block text-xs text-neutral-400">last 14 days</span>
               </Link>
-              {project.description && <p className="text-sm text-neutral-500">{project.description}</p>}
             </li>
           ))}
         </ul>
