@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { hashApiKey } from "@/lib/api-keys";
 
 // The mock-serving gateway. This is what external callers (Postman, curl,
 // another app under test) hit — keep it fast and dependency-light.
@@ -21,14 +22,26 @@ async function handle(request: Request, method: string, params: { projectSlug: s
     return NextResponse.json({ error: "No matching mock endpoint" }, { status: 404 });
   }
 
+  let apiKeyId: string | undefined;
   if (endpoint.authRequired) {
     const authHeader = request.headers.get("authorization");
     const key = authHeader?.replace(/^Bearer\s+/i, "");
     if (!key) {
       return NextResponse.json({ error: "Missing API key" }, { status: 401 });
     }
-    // TODO(Phase 8): hash `key`, look up ApiKey by keyHash, check revokedAt,
-    // update lastUsedAt, and apply Upstash rate limiting.
+
+    const apiKey = await prisma.apiKey.findUnique({ where: { keyHash: hashApiKey(key) } });
+    if (!apiKey || apiKey.projectId !== project.id || apiKey.revokedAt) {
+      return NextResponse.json({ error: "Invalid API key" }, { status: 401 });
+    }
+    apiKeyId = apiKey.id;
+
+    // Fire-and-forget — must never block or fail the response.
+    prisma.apiKey
+      .update({ where: { id: apiKey.id }, data: { lastUsedAt: new Date() } })
+      .catch((err) => console.error("api key lastUsedAt update failed", err));
+
+    // TODO(Phase 8): apply Upstash rate limiting per key.
   }
 
   if (endpoint.latencyMs > 0) {
@@ -51,6 +64,7 @@ async function handle(request: Request, method: string, params: { projectSlug: s
         path,
         statusCode,
         latencyMs: Date.now() - start,
+        apiKeyId,
         ip: request.headers.get("x-forwarded-for"),
         userAgent: request.headers.get("user-agent"),
       },

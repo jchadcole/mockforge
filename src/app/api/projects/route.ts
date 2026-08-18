@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { createProjectSchema } from "@/lib/zod-schemas";
@@ -38,13 +39,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const project = await prisma.project.create({
-    data: {
-      ...parsed.data,
-      ownerId: user.id,
-      members: { create: { userId: user.id, role: "OWNER" } },
-    },
-  });
-
-  return NextResponse.json({ project }, { status: 201 });
+  try {
+    const project = await prisma.project.create({
+      data: {
+        ...parsed.data,
+        ownerId: user.id,
+        members: { create: { userId: user.id, role: "OWNER" } },
+      },
+    });
+    return NextResponse.json({ project }, { status: 201 });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return NextResponse.json({ error: "That slug is already taken" }, { status: 409 });
+    }
+    throw err;
+  }
 }

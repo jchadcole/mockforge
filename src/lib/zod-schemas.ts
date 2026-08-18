@@ -10,6 +10,43 @@ export const createProjectSchema = z.object({
   description: z.string().max(500).optional(),
 });
 
+export const updateProjectSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).optional(),
+});
+
+export const inviteMemberSchema = z.object({
+  email: z.string().email(),
+  role: z.enum(["EDITOR", "VIEWER"]),
+});
+
+export const updateMemberRoleSchema = z.object({
+  role: z.enum(["EDITOR", "VIEWER"]),
+});
+
+export const createEndpointSchema = z.object({
+  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
+  path: z
+    .string()
+    .min(1)
+    .regex(/^\/[a-zA-Z0-9\-_/:]*$/, "path must start with / and use URL-safe characters"),
+  description: z.string().max(300).optional(),
+  responseMode: z.enum(["STATIC"]).default("STATIC"), // TEMPLATED/CRUD land in Phases 5-6
+  staticResponse: z.unknown(),
+  statusCode: z.number().int().min(100).max(599).default(200),
+  latencyMs: z.number().int().min(0).max(10000).default(0),
+  authRequired: z.boolean().default(true),
+});
+
+export const updateEndpointSchema = createEndpointSchema.partial().extend({
+  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).optional(),
+  path: z
+    .string()
+    .min(1)
+    .regex(/^\/[a-zA-Z0-9\-_/:]*$/, "path must start with / and use URL-safe characters")
+    .optional(),
+});
+
 export const endpointDraftSchema = z.object({
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   path: z.string().regex(/^\//, "path must start with /"),

@@ -23,20 +23,21 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-neutral-900">Projects</h2>
-        {/* Wired up in Phase 3/5: manual + AI-powered project creation. */}
-        <button
-          type="button"
-          disabled
-          className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white opacity-50"
-          title="Coming in Phase 3"
+        <Link
+          href="/dashboard/new"
+          className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800"
         >
           New Project
-        </button>
+        </Link>
       </div>
 
       {projects.length === 0 ? (
         <p className="rounded border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
-          No projects yet. Project creation ships in Phase 3 of the build plan.
+          No projects yet.{" "}
+          <Link href="/dashboard/new" className="underline">
+            Create one
+          </Link>
+          .
         </p>
       ) : (
         <ul className="divide-y divide-neutral-200 rounded border border-neutral-200 bg-white">
