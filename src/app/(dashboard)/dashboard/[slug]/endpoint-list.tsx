@@ -19,7 +19,18 @@ export function EndpointList({
 }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string>();
+  const [copiedId, setCopiedId] = useState<string>();
   const canEdit = role === "OWNER" || role === "EDITOR";
+
+  async function handleCopy(id: string, url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((current) => (current === id ? undefined : current)), 1500);
+    } catch {
+      alert("Couldn't copy — your browser blocked clipboard access.");
+    }
+  }
 
   async function handleDelete(id: string) {
     if (!confirm("Delete this endpoint? This cannot be undone.")) return;
@@ -62,10 +73,19 @@ export function EndpointList({
               )}
             </div>
             {endpoint.description && <p className="mt-1 text-sm text-neutral-500">{endpoint.description}</p>}
-            <p className="mt-1 truncate font-mono text-xs text-neutral-400">
-              {baseUrl}/api/m/{slug}
-              {endpoint.path}
-            </p>
+            <div className="mt-1 flex items-center gap-2">
+              <p className="truncate font-mono text-xs text-neutral-400">
+                {baseUrl}/api/m/{slug}
+                {endpoint.path}
+              </p>
+              <button
+                type="button"
+                onClick={() => handleCopy(endpoint.id, `${baseUrl}/api/m/${slug}${endpoint.path}`)}
+                className="shrink-0 text-xs text-neutral-500 hover:text-neutral-900 hover:underline"
+              >
+                {copiedId === endpoint.id ? "Copied!" : "Copy"}
+              </button>
+            </div>
           </div>
           {canEdit && (
             <div className="flex shrink-0 gap-3 text-sm">
