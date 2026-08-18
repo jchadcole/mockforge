@@ -6,6 +6,7 @@ import { apiSpecDraftSchema } from "@/lib/zod-schemas";
 
 const requestSchema = z.object({
   description: z.string().min(1).max(4000),
+  previousDraft: apiSpecDraftSchema.optional(),
 });
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -13,7 +14,7 @@ const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const SPEC_TOOL = {
   name: "propose_api_spec",
   description:
-    "Propose a mock REST API spec (endpoints + sample data) matching the user's plain-English description.",
+    "Propose a mock REST API spec (endpoints + sample response data) matching the user's plain-English description.",
   input_schema: {
     type: "object" as const,
     properties: {
@@ -29,7 +30,6 @@ const SPEC_TOOL = {
             requestSchema: { type: "object" },
             responseSchema: { type: "object" },
             sampleResponse: {},
-            sampleRecords: { type: "array", items: { type: "object" } },
           },
           required: ["method", "path", "sampleResponse"],
         },
@@ -40,7 +40,10 @@ const SPEC_TOOL = {
 };
 
 // POST /api/ai/generate-spec — turn a plain-English description into a
-// draft API spec. Returns the draft only; nothing is persisted here.
+// draft API spec, or revise a previous draft given a follow-up instruction
+// (e.g. "add pagination"). Returns the draft only; nothing is persisted
+// here -- the composer UI POSTs each accepted endpoint separately via the
+// existing /api/projects/[slug]/endpoints route once the user confirms.
 export async function POST(request: Request) {
   const supabase = await createClient();
   const {
@@ -56,18 +59,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const message = await anthropic.messages.create({
-    model: "claude-sonnet-5",
-    max_tokens: 4096,
-    tools: [SPEC_TOOL],
-    tool_choice: { type: "tool", name: SPEC_TOOL.name },
-    messages: [
-      {
-        role: "user",
-        content: `Design a mock REST API for this request. Include 3-5 sample records per collection where useful.\n\nRequest: ${parsed.data.description}`,
-      },
-    ],
-  });
+  const prompt = parsed.data.previousDraft
+    ? `Here is the current draft API spec as JSON:\n${JSON.stringify(parsed.data.previousDraft)}\n\nApply this change and return the complete, updated spec (not just the diff): ${parsed.data.description}`
+    : `Design a mock REST API for this request. sampleResponse must be the complete response body a caller would receive -- for a list endpoint that means an array of 3-5 realistic sample records directly, not a wrapper object.\n\nRequest: ${parsed.data.description}`;
+
+  let message;
+  try {
+    message = await anthropic.messages.create({
+      model: "claude-sonnet-5",
+      max_tokens: 4096,
+      tools: [SPEC_TOOL],
+      tool_choice: { type: "tool", name: SPEC_TOOL.name },
+      messages: [{ role: "user", content: prompt }],
+    });
+  } catch (err) {
+    const message = err instanceof Anthropic.APIError ? err.message : "Failed to reach the AI model";
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 
   const toolUse = message.content.find((block) => block.type === "tool_use");
   if (!toolUse || toolUse.type !== "tool_use") {

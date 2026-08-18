@@ -31,9 +31,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             Settings
           </Link>
           {canEdit && (
-            <Link href={`/dashboard/${slug}/endpoints/new`} className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800">
-              Add Endpoint
-            </Link>
+            <>
+              <Link href={`/dashboard/${slug}/endpoints/new`} className="rounded border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">
+                Add Endpoint
+              </Link>
+              <Link href={`/dashboard/${slug}/generate`} className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800">
+                Generate with AI
+              </Link>
+            </>
           )}
         </div>
       </div>

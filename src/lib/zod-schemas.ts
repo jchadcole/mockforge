@@ -47,6 +47,10 @@ export const updateEndpointSchema = createEndpointSchema.partial().extend({
     .optional(),
 });
 
+// sampleResponse is the complete response body -- for a GET-list endpoint
+// that means Claude returns an array of a few realistic sample records
+// directly, since STATIC is the only responseMode Phase 3 supports. No
+// separate "sampleRecords" field: that would just be the same data twice.
 export const endpointDraftSchema = z.object({
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   path: z.string().regex(/^\//, "path must start with /"),
@@ -54,7 +58,6 @@ export const endpointDraftSchema = z.object({
   requestSchema: z.record(z.string(), z.unknown()).optional(),
   responseSchema: z.record(z.string(), z.unknown()).optional(),
   sampleResponse: z.unknown(),
-  sampleRecords: z.array(z.record(z.string(), z.unknown())).default([]),
 });
 
 // What Claude must return for an AI-generated API spec draft.
