@@ -66,7 +66,7 @@ export function AIComposer({ slug }: { slug: string }) {
             staticResponse: endpoint.sampleResponse,
             statusCode: 200,
             latencyMs: 0,
-            authRequired: true,
+            authRequired: false,
           }),
         });
       } catch (err) {

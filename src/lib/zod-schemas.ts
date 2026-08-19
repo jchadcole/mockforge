@@ -35,7 +35,7 @@ export const createEndpointSchema = z.object({
   staticResponse: z.unknown(),
   statusCode: z.number().int().min(100).max(599).default(200),
   latencyMs: z.number().int().min(0).max(10000).default(0),
-  authRequired: z.boolean().default(true),
+  authRequired: z.boolean().default(false),
 });
 
 export const updateEndpointSchema = createEndpointSchema.partial().extend({

@@ -19,7 +19,7 @@ export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endp
   );
   const [statusCode, setStatusCode] = useState(endpoint?.statusCode ?? 200);
   const [latencyMs, setLatencyMs] = useState(endpoint?.latencyMs ?? 0);
-  const [authRequired, setAuthRequired] = useState(endpoint?.authRequired ?? true);
+  const [authRequired, setAuthRequired] = useState(endpoint?.authRequired ?? false);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
 
