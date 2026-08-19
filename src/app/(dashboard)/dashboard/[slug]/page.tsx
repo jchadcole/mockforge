@@ -33,6 +33,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           <Link href={`/dashboard/${slug}/settings`} className="rounded border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">
             Settings
           </Link>
+          {access.role === "OWNER" && (
+            <Link
+              href={`/dashboard/${slug}/settings#members`}
+              className="rounded border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50"
+            >
+              Share
+            </Link>
+          )}
           {canEdit && (
             <>
               <Link href={`/dashboard/${slug}/endpoints/new`} className="rounded border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">

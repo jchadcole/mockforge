@@ -24,6 +24,11 @@ export const updateMemberRoleSchema = z.object({
   role: z.enum(["EDITOR", "VIEWER"]),
 });
 
+export const updateUserAdminSchema = z.object({
+  status: z.enum(["PENDING", "APPROVED"]).optional(),
+  platformRole: z.enum(["ADMIN", "USER"]).optional(),
+});
+
 export const createEndpointSchema = z.object({
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   path: z

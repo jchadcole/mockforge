@@ -34,7 +34,7 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
         <ProjectSettingsForm slug={slug} project={access.project} role={access.role} />
       </section>
 
-      <section>
+      <section id="members" className="scroll-mt-6">
         <h3 className="mb-3 text-sm font-semibold text-neutral-900">Members</h3>
         <MembersPanel slug={slug} members={members} role={access.role} ownerId={access.project.ownerId} />
       </section>

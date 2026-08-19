@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { shouldBootstrapAsAdmin } from "@/lib/auth";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -51,14 +52,25 @@ export async function signup(_prevState: AuthActionState, formData: FormData): P
   // Supabase Auth owns credentials; MockForge's control-plane tables
   // (Project, ProjectMember, etc.) reference Profile.id, so mirror the new
   // user into our own DB right away rather than via a separate DB trigger.
+  // Checked before creating the row: whether this is the very first
+  // account ever, or matches ADMIN_BOOTSTRAP_EMAIL.
+  const isBootstrapAdmin = await shouldBootstrapAsAdmin(parsed.data.email);
   await prisma.profile.upsert({
     where: { id: data.user.id },
-    create: { id: data.user.id, email: parsed.data.email },
+    create: {
+      id: data.user.id,
+      email: parsed.data.email,
+      ...(isBootstrapAdmin ? { platformRole: "ADMIN" as const, status: "APPROVED" as const } : {}),
+    },
     update: {},
   });
 
   if (!data.session) {
     return { error: "Check your email to confirm your account, then log in." };
+  }
+
+  if (!isBootstrapAdmin) {
+    return { error: "Account created. An admin needs to approve you before you can log in." };
   }
 
   redirect("/dashboard");

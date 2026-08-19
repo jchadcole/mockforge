@@ -10,12 +10,24 @@ datasource db {
   directUrl = env("DIRECT_URL")   // unpooled — used by `prisma migrate`
 }
 
+enum PlatformRole {
+  ADMIN
+  USER
+}
+
+enum AccountStatus {
+  PENDING
+  APPROVED
+}
+
 model Profile {
-  id          String   @id // matches Supabase auth.users.id
-  email       String   @unique
-  displayName String?
-  avatarUrl   String?
-  createdAt   DateTime @default(now())
+  id           String         @id // matches Supabase auth.users.id
+  email        String         @unique
+  displayName  String?
+  avatarUrl    String?
+  platformRole PlatformRole   @default(USER)
+  status       AccountStatus  @default(PENDING)
+  createdAt    DateTime       @default(now())
 
   ownedProjects Project[]       @relation("ProjectOwner")
   memberships   ProjectMember[]

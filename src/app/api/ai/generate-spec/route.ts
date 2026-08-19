@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/auth";
 import { apiSpecDraftSchema } from "@/lib/zod-schemas";
 
 const requestSchema = z.object({
@@ -45,12 +45,8 @@ const SPEC_TOOL = {
 // here -- the composer UI POSTs each accepted endpoint separately via the
 // existing /api/projects/[slug]/endpoints route once the user confirms.
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  const current = await getCurrentProfile();
+  if (!current || current.profile.status !== "APPROVED") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
