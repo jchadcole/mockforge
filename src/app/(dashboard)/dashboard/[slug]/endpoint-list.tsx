@@ -71,6 +71,11 @@ export function EndpointList({
               {!endpoint.authRequired && (
                 <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">public</span>
               )}
+              {endpoint.responseMode === "CRUD" && (
+                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-800">
+                  live data · {endpoint.collection}
+                </span>
+              )}
             </div>
             {endpoint.description && <p className="mt-1 text-sm text-neutral-500">{endpoint.description}</p>}
             <div className="mt-1 flex items-center gap-2">

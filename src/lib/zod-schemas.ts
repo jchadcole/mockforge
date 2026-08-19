@@ -36,8 +36,14 @@ export const createEndpointSchema = z.object({
     .min(1)
     .regex(/^\/[a-zA-Z0-9\-_/:]*$/, "path must start with / and use URL-safe characters"),
   description: z.string().max(300).optional(),
-  responseMode: z.enum(["STATIC"]).default("STATIC"), // TEMPLATED/CRUD land in Phases 5-6
-  staticResponse: z.unknown(),
+  responseMode: z.enum(["STATIC", "CRUD"]).default("STATIC"), // TEMPLATED lands later
+  staticResponse: z.unknown().optional(), // required for STATIC; checked in the route, not here (see updateEndpointSchema note)
+  collection: z
+    .string()
+    .min(1)
+    .max(60)
+    .regex(/^[a-zA-Z0-9_-]+$/, "letters, numbers, hyphens, underscores only")
+    .optional(), // required for CRUD; same reason
   statusCode: z.number().int().min(100).max(599).default(200),
   latencyMs: z.number().int().min(0).max(10000).default(0),
   authRequired: z.boolean().default(false),
@@ -50,6 +56,19 @@ export const updateEndpointSchema = createEndpointSchema.partial().extend({
     .min(1)
     .regex(/^\/[a-zA-Z0-9\-_/:]*$/, "path must start with / and use URL-safe characters")
     .optional(),
+});
+
+export const createRecordSchema = z.object({
+  collection: z
+    .string()
+    .min(1)
+    .max(60)
+    .regex(/^[a-zA-Z0-9_-]+$/, "letters, numbers, hyphens, underscores only"),
+  data: z.record(z.string(), z.unknown()),
+});
+
+export const updateRecordSchema = z.object({
+  data: z.record(z.string(), z.unknown()),
 });
 
 // sampleResponse is the complete response body -- for a GET-list endpoint

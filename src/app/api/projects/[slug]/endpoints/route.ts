@@ -32,12 +32,16 @@ export async function POST(request: Request, { params }: RouteParams) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
+  if (parsed.data.responseMode === "CRUD" && !parsed.data.collection) {
+    return NextResponse.json({ error: "collection is required for CRUD endpoints" }, { status: 400 });
+  }
 
   try {
     const endpoint = await prisma.endpoint.create({
       data: {
         ...parsed.data,
-        staticResponse: parsed.data.staticResponse as Prisma.InputJsonValue,
+        staticResponse:
+          parsed.data.staticResponse === undefined ? undefined : (parsed.data.staticResponse as Prisma.InputJsonValue),
         projectId: access.project.id,
       },
     });

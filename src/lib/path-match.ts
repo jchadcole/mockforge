@@ -17,3 +17,15 @@ export function matchPath(pattern: string, actual: string): boolean {
 export function specificity(pattern: string): number {
   return pattern.split("/").filter((s) => s && !s.startsWith(":")).length;
 }
+
+// The value at the pattern's final segment, but only when that segment is
+// itself a :param (i.e. this is a "/resource/:id"-shaped item path, not a
+// collection path or a nested sub-resource like "/resource/:id/status").
+// Used by CRUD mode to find which record a request targets.
+export function lastParamValue(pattern: string, actual: string): string | undefined {
+  const patternSegments = pattern.split("/").filter(Boolean);
+  const actualSegments = actual.split("/").filter(Boolean);
+  const lastIndex = patternSegments.length - 1;
+  if (lastIndex < 0 || !patternSegments[lastIndex]?.startsWith(":")) return undefined;
+  return actualSegments[lastIndex];
+}

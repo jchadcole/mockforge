@@ -17,6 +17,9 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
+  if (parsed.data.responseMode === "CRUD" && !parsed.data.collection) {
+    return NextResponse.json({ error: "collection is required for CRUD endpoints" }, { status: 400 });
+  }
 
   const endpoint = await prisma.endpoint.updateMany({
     where: { id: endpointId, projectId: access.project.id },

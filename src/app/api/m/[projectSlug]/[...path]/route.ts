@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashApiKey } from "@/lib/api-keys";
-import { matchPath, specificity } from "@/lib/path-match";
+import { matchPath, specificity, lastParamValue } from "@/lib/path-match";
+import { handleCrud } from "@/lib/crud-engine";
 
 // The mock-serving gateway. This is what external callers (Postman, curl,
 // another app under test) hit — keep it fast and dependency-light.
@@ -55,11 +56,17 @@ async function handle(request: Request, method: string, params: { projectSlug: s
     await new Promise((resolve) => setTimeout(resolve, endpoint.latencyMs));
   }
 
-  // Phase 3 ships STATIC only; TEMPLATED (faker) and CRUD (MockRecord-backed)
-  // land in Phases 5-6 per PLAN.md.
-  const body = endpoint.responseMode === "STATIC" ? endpoint.staticResponse : { message: "Not implemented yet" };
-
-  const statusCode = endpoint.statusCode;
+  let body: unknown;
+  let statusCode: number;
+  if (endpoint.responseMode === "CRUD" && endpoint.collection) {
+    const itemId = lastParamValue(endpoint.path, path);
+    const result = await handleCrud(request, method, project.id, endpoint.collection, itemId);
+    body = result.body;
+    statusCode = result.statusCode;
+  } else {
+    body = endpoint.staticResponse;
+    statusCode = endpoint.statusCode;
+  }
 
   // Fire-and-forget request log — must never block or fail the response.
   prisma.requestLog
@@ -78,7 +85,10 @@ async function handle(request: Request, method: string, params: { projectSlug: s
     })
     .catch((err) => console.error("request log failed", err));
 
-  return NextResponse.json(body, { status: statusCode });
+  // A 204 (successful DELETE) must not carry a body.
+  return statusCode === 204
+    ? new NextResponse(null, { status: 204 })
+    : NextResponse.json(body, { status: statusCode });
 }
 
 type RouteParams = { params: Promise<{ projectSlug: string; path: string[] }> };

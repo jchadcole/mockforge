@@ -7,6 +7,10 @@ import type { Endpoint } from "@prisma/client";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
+function collectionFromPath(path: string): string {
+  return path.split("/").filter(Boolean)[0] ?? "";
+}
+
 export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endpoint }) {
   const router = useRouter();
   const isEdit = Boolean(endpoint);
@@ -14,9 +18,14 @@ export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endp
   const [method, setMethod] = useState(endpoint?.method ?? "GET");
   const [path, setPath] = useState(endpoint?.path ?? "/");
   const [description, setDescription] = useState(endpoint?.description ?? "");
+  const [responseMode, setResponseMode] = useState<"STATIC" | "CRUD">(
+    (endpoint?.responseMode as "STATIC" | "CRUD" | undefined) ?? "STATIC",
+  );
   const [staticResponse, setStaticResponse] = useState(
     endpoint ? JSON.stringify(endpoint.staticResponse, null, 2) : '{\n  "message": "hello"\n}',
   );
+  const [collection, setCollection] = useState(endpoint?.collection ?? "");
+  const [collectionTouched, setCollectionTouched] = useState(Boolean(endpoint?.collection));
   const [statusCode, setStatusCode] = useState(endpoint?.statusCode ?? 200);
   const [latencyMs, setLatencyMs] = useState(endpoint?.latencyMs ?? 0);
   const [authRequired, setAuthRequired] = useState(endpoint?.authRequired ?? false);
@@ -28,10 +37,16 @@ export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endp
     setError(undefined);
 
     let parsedResponse: unknown;
-    try {
-      parsedResponse = JSON.parse(staticResponse);
-    } catch {
-      setError("Response body must be valid JSON");
+    if (responseMode === "STATIC") {
+      try {
+        parsedResponse = JSON.parse(staticResponse);
+      } catch {
+        setError("Response body must be valid JSON");
+        return;
+      }
+    }
+    if (responseMode === "CRUD" && !collection.trim()) {
+      setError("Collection name is required for live data endpoints");
       return;
     }
 
@@ -41,8 +56,9 @@ export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endp
         method,
         path,
         description: description || undefined,
-        responseMode: "STATIC" as const,
-        staticResponse: parsedResponse,
+        responseMode,
+        staticResponse: responseMode === "STATIC" ? parsedResponse : undefined,
+        collection: responseMode === "CRUD" ? collection.trim() : undefined,
         statusCode,
         latencyMs,
         authRequired,
@@ -102,7 +118,10 @@ export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endp
             type="text"
             required
             value={path}
-            onChange={(e) => setPath(e.target.value)}
+            onChange={(e) => {
+              setPath(e.target.value);
+              if (!collectionTouched) setCollection(collectionFromPath(e.target.value));
+            }}
             placeholder="/todos/:id"
             className="rounded border border-neutral-300 px-3 py-2 font-mono text-sm"
           />
@@ -119,28 +138,76 @@ export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endp
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm text-neutral-700">
-        Response body (JSON)
-        <textarea
-          value={staticResponse}
-          onChange={(e) => setStaticResponse(e.target.value)}
-          rows={8}
-          className="rounded border border-neutral-300 px-3 py-2 font-mono text-sm"
-        />
-      </label>
+      <fieldset className="flex flex-col gap-1 text-sm text-neutral-700">
+        Response
+        <div className="flex gap-4 rounded border border-neutral-300 px-3 py-2 text-sm">
+          <label className="flex items-center gap-1.5">
+            <input
+              type="radio"
+              name="responseMode"
+              checked={responseMode === "STATIC"}
+              onChange={() => setResponseMode("STATIC")}
+            />
+            Static — fixed body every call
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="radio"
+              name="responseMode"
+              checked={responseMode === "CRUD"}
+              onChange={() => setResponseMode("CRUD")}
+            />
+            Live data — real create/read/update/delete
+          </label>
+        </div>
+      </fieldset>
 
-      <div className="flex gap-3">
+      {responseMode === "STATIC" ? (
         <label className="flex flex-col gap-1 text-sm text-neutral-700">
-          Status code
-          <input
-            type="number"
-            min={100}
-            max={599}
-            value={statusCode}
-            onChange={(e) => setStatusCode(Number(e.target.value))}
-            className="w-24 rounded border border-neutral-300 px-3 py-2 text-sm"
+          Response body (JSON)
+          <textarea
+            value={staticResponse}
+            onChange={(e) => setStaticResponse(e.target.value)}
+            rows={8}
+            className="rounded border border-neutral-300 px-3 py-2 font-mono text-sm"
           />
         </label>
+      ) : (
+        <label className="flex flex-col gap-1 text-sm text-neutral-700">
+          Collection
+          <input
+            type="text"
+            required
+            value={collection}
+            onChange={(e) => {
+              setCollection(e.target.value);
+              setCollectionTouched(true);
+            }}
+            placeholder="tickets"
+            className="rounded border border-neutral-300 px-3 py-2 font-mono text-sm"
+          />
+          <span className="text-xs font-normal text-neutral-500">
+            Every endpoint sharing this name reads/writes the same records. A path ending in :id (e.g.{" "}
+            <code>/{collection || "resource"}/:id</code>) operates on one record by its own <code>id</code> field;
+            without a trailing :id it is the collection (list/create).
+          </span>
+        </label>
+      )}
+
+      <div className="flex gap-3">
+        {responseMode === "STATIC" && (
+          <label className="flex flex-col gap-1 text-sm text-neutral-700">
+            Status code
+            <input
+              type="number"
+              min={100}
+              max={599}
+              value={statusCode}
+              onChange={(e) => setStatusCode(Number(e.target.value))}
+              className="w-24 rounded border border-neutral-300 px-3 py-2 text-sm"
+            />
+          </label>
+        )}
         <label className="flex flex-col gap-1 text-sm text-neutral-700">
           Simulated latency (ms)
           <input
