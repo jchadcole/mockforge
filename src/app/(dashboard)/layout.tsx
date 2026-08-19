@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { logout } from "../(auth)/actions";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -7,6 +8,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  const profile = user ? await prisma.profile.findUnique({ where: { id: user.id } }) : null;
+  const initial = (profile?.displayName ?? user?.email ?? "?").charAt(0).toUpperCase();
 
   return (
     <div className="min-h-screen bg-neutral-50">
@@ -21,6 +25,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </Link>
         </nav>
         <div className="flex items-center gap-3 text-sm text-neutral-500">
+          {profile?.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- arbitrary user-provided URL, not a local/optimizable asset
+            <img
+              src={profile.avatarUrl}
+              alt=""
+              className="h-6 w-6 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-medium text-neutral-600">
+              {initial}
+            </span>
+          )}
           <span>{user?.email}</span>
           <form action={logout}>
             <button type="submit" className="hover:text-neutral-900 hover:underline">
