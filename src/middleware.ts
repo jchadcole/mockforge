@@ -8,6 +8,17 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  // TEMPORARY diagnostic for a Vercel-only middleware crash -- reports
+  // presence/length only, never the actual secret values. Remove once
+  // the "URL and Key are required" root cause is confirmed.
+  console.log("[mw-diag]", {
+    hasUrl: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    urlLen: process.env.NEXT_PUBLIC_SUPABASE_URL?.length ?? 0,
+    hasKey: Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+    keyLen: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.length ?? 0,
+    vercelEnv: process.env.VERCEL_ENV,
+  });
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
