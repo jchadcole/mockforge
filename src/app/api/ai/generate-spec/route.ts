@@ -57,16 +57,18 @@ export async function POST(request: Request) {
 
   const pathConvention =
     "Path parameters must use a leading colon, e.g. /tickets/:id -- never curly braces like /tickets/{id}.";
+  const scopeBound =
+    "Cap this at the 8 most essential endpoints for the request. For a broad or vague request, pick the core CRUD operations on the one or two most central resources rather than exhaustively covering every possible resource -- a focused draft the user can extend later beats an oversized one that runs out of room mid-generation.";
 
   const prompt = parsed.data.previousDraft
-    ? `Here is the current draft API spec as JSON:\n${JSON.stringify(parsed.data.previousDraft)}\n\nApply this change and return the complete, updated spec (not just the diff): ${parsed.data.description}\n\n${pathConvention}`
-    : `Design a mock REST API for this request. sampleResponse must be the complete response body a caller would receive -- for a list endpoint that means an array of 3-5 realistic sample records directly, not a wrapper object. ${pathConvention}\n\nRequest: ${parsed.data.description}`;
+    ? `Here is the current draft API spec as JSON:\n${JSON.stringify(parsed.data.previousDraft)}\n\nApply this change and return the complete, updated spec (not just the diff): ${parsed.data.description}\n\n${pathConvention}\n${scopeBound}`
+    : `Design a mock REST API for this request. sampleResponse must be the complete response body a caller would receive -- for a list endpoint that means an array of 3-5 realistic sample records directly, not a wrapper object. ${pathConvention}\n${scopeBound}\n\nRequest: ${parsed.data.description}`;
 
   let message;
   try {
     message = await anthropic.messages.create({
       model: "claude-sonnet-5",
-      max_tokens: 4096,
+      max_tokens: 8192,
       tools: [SPEC_TOOL],
       tool_choice: { type: "tool", name: SPEC_TOOL.name },
       messages: [{ role: "user", content: prompt }],
@@ -74,6 +76,13 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof Anthropic.APIError ? err.message : "Failed to reach the AI model";
     return NextResponse.json({ error: message }, { status: 502 });
+  }
+
+  if (message.stop_reason === "max_tokens") {
+    return NextResponse.json(
+      { error: "That request produced too large a spec and got cut off. Try a narrower or more specific description." },
+      { status: 502 },
+    );
   }
 
   const toolUse = message.content.find((block) => block.type === "tool_use");
