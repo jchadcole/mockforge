@@ -40,7 +40,7 @@ export async function createRecord(
   projectId: string,
   collection: string,
   body: unknown,
-): Promise<{ conflict: true } | { conflict: false; data: unknown }> {
+): Promise<{ conflict: true } | { conflict: false; record: Awaited<ReturnType<typeof prisma.mockRecord.create>> }> {
   const draft: JsonRecord = body && typeof body === "object" ? { ...(body as JsonRecord) } : {};
   const suppliedId = extractId(draft);
 
@@ -51,10 +51,10 @@ export async function createRecord(
     draft.id = randomUUID();
   }
 
-  const created = await prisma.mockRecord.create({
+  const record = await prisma.mockRecord.create({
     data: { projectId, collection, data: draft as Prisma.InputJsonValue },
   });
-  return { conflict: false, data: created.data };
+  return { conflict: false, record };
 }
 
 export async function updateRecord(
@@ -125,7 +125,7 @@ export async function handleCrud(
     const result = await createRecord(projectId, collection, await readJsonBody(request));
     return result.conflict
       ? { statusCode: 409, body: { error: "A record with that id already exists" } }
-      : { statusCode: 201, body: result.data };
+      : { statusCode: 201, body: result.record.data };
   }
 
   if ((method === "PATCH" || method === "PUT") && itemId) {

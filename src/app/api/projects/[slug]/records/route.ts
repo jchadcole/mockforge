@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/project-auth";
 import { createRecordSchema } from "@/lib/zod-schemas";
+import { createRecord } from "@/lib/crud-engine";
 
 type RouteParams = { params: Promise<{ slug: string }> };
 
@@ -59,12 +59,12 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const record = await prisma.mockRecord.create({
-    data: {
-      projectId: access.project.id,
-      collection: parsed.data.collection,
-      data: parsed.data.data as Prisma.InputJsonValue,
-    },
-  });
-  return NextResponse.json({ record }, { status: 201 });
+  // Shares the exact same auto-id/conflict logic the mock gateway uses for
+  // POST, so a record added here behaves identically to one created by
+  // calling the live endpoint directly.
+  const result = await createRecord(access.project.id, parsed.data.collection, parsed.data.data);
+  if (result.conflict) {
+    return NextResponse.json({ error: "A record with that id already exists" }, { status: 409 });
+  }
+  return NextResponse.json({ record: result.record }, { status: 201 });
 }
