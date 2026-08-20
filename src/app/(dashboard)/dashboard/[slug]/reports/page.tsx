@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireProjectAccess } from "@/lib/project-auth";
 import { getProjectReport } from "@/lib/reports";
+import { BackToProjectLink } from "../back-to-project-link";
 import { DailyVolumeChart, SummaryTiles, TopEndpointsTable } from "./reports-charts";
 
 export default async function ReportsPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -15,7 +15,8 @@ export default async function ReportsPage({ params }: { params: Promise<{ slug: 
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <BackToProjectLink slug={slug} />
+      <div className="-mt-2 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-neutral-900">Reports</h2>
         <a
           href={`/api/projects/${slug}/reports/export`}
@@ -41,10 +42,6 @@ export default async function ReportsPage({ params }: { params: Promise<{ slug: 
           <TopEndpointsTable topEndpoints={report.topEndpoints} />
         </div>
       </section>
-
-      <Link href={`/dashboard/${slug}`} className="text-sm text-neutral-500 hover:underline">
-        ← Back to project
-      </Link>
     </div>
   );
 }

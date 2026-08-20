@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { apiFetch } from "@/lib/api-client";
 import type { Endpoint } from "@prisma/client";
 
@@ -237,6 +238,9 @@ export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endp
         >
           {pending ? "Saving…" : isEdit ? "Save changes" : "Create endpoint"}
         </button>
+        <Link href={`/dashboard/${slug}`} className="text-sm text-neutral-500 hover:underline">
+          Cancel
+        </Link>
         {isEdit && (
           <button
             type="button"

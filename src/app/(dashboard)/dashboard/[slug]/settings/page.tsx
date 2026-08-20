@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/project-auth";
+import { BackToProjectLink } from "../back-to-project-link";
 import { ProjectSettingsForm } from "./project-settings-form";
 import { MembersPanel } from "./members-panel";
 import { ApiKeysPanel } from "./api-keys-panel";
@@ -27,7 +28,8 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
 
   return (
     <div className="flex flex-col gap-8">
-      <h2 className="text-lg font-semibold text-neutral-900">Project settings</h2>
+      <BackToProjectLink slug={slug} />
+      <h2 className="-mt-4 text-lg font-semibold text-neutral-900">Project settings</h2>
 
       <section>
         <h3 className="mb-3 text-sm font-semibold text-neutral-900">General</h3>

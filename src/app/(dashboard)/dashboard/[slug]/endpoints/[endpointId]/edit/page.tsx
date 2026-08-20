@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/project-auth";
+import { BackToProjectLink } from "../../../back-to-project-link";
 import { EndpointForm } from "../../endpoint-form";
 
 export default async function EditEndpointPage({
@@ -23,7 +24,8 @@ export default async function EditEndpointPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold text-neutral-900">Edit endpoint</h2>
+      <BackToProjectLink slug={slug} />
+      <h2 className="-mt-2 text-lg font-semibold text-neutral-900">Edit endpoint</h2>
       <EndpointForm slug={slug} endpoint={endpoint} />
     </div>
   );

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/project-auth";
+import { BackToProjectLink } from "../back-to-project-link";
 import { DataExplorer } from "./data-explorer";
 
 export default async function DataPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -30,7 +31,8 @@ export default async function DataPage({ params }: { params: Promise<{ slug: str
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold text-neutral-900">Data</h2>
+      <BackToProjectLink slug={slug} />
+      <h2 className="-mt-2 text-lg font-semibold text-neutral-900">Data</h2>
       <p className="-mt-3 text-sm text-neutral-500">
         Records backing this project&apos;s live-data (CRUD) endpoints. Add a collection here even before wiring an
         endpoint to it.
