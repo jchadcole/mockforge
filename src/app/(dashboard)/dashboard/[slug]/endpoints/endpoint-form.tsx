@@ -189,7 +189,8 @@ export function EndpointForm({ slug, endpoint }: { slug: string; endpoint?: Endp
           <span className="text-xs font-normal text-neutral-500">
             Every endpoint sharing this name reads/writes the same records. A path ending in :id (e.g.{" "}
             <code>/{collection || "resource"}/:id</code>) operates on one record by its own <code>id</code> field;
-            without a trailing :id it is the collection (list/create).
+            without a trailing :id it is the collection (list/create). List responses come back as{" "}
+            <code>{`{"${collection || "resource"}": [...]}`}</code>, not a bare array.
           </span>
         </label>
       )}

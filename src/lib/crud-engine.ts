@@ -108,7 +108,12 @@ export async function handleCrud(
   itemId: string | undefined,
 ): Promise<CrudResult> {
   if (method === "GET" && !itemId) {
-    return { statusCode: 200, body: await listRecords(projectId, collection) };
+    // Enveloped under the collection's own name (e.g. {"customers": [...]})
+    // rather than a bare array -- matches how most real list APIs shape a
+    // response, and plenty of API-gateway/schema-validation tooling (e.g.
+    // Genesys Cloud Data Actions) rejects a bare array outright.
+    const records = await listRecords(projectId, collection);
+    return { statusCode: 200, body: { [collection]: records } };
   }
 
   if (method === "GET" && itemId) {
