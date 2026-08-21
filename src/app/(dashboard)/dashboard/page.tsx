@@ -30,12 +30,22 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-neutral-900">Projects</h2>
-        <Link
-          href="/dashboard/new"
-          className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800"
-        >
-          New Project
-        </Link>
+        <div className="flex items-center gap-4">
+          <a
+            href="https://claude.ai/code/artifact/fa6ec3ec-e5a9-4964-90d5-923872d71114"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-neutral-500 hover:text-neutral-900 hover:underline"
+          >
+            User Guide ↗
+          </a>
+          <Link
+            href="/dashboard/new"
+            className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800"
+          >
+            New Project
+          </Link>
+        </div>
       </div>
 
       {projects.length === 0 ? (
