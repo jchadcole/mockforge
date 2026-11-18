@@ -11,9 +11,13 @@ out/
 build/
 dist/
 
-# env
+# env / secrets: never commit
 .env
-.env*.local
+.env.*
+.env_*
+*.key
+!.env.example
+!.env.tpl
 
 # misc
 .DS_Store
